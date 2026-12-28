@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Um Dia de Cada Vez — calendário</title>
+<style>
+:root{--bg:#f4f5ef;--card:#fffefa;--ink:#29352f;--muted:#718078;--green:#398765;--line:#e4e9e2;--soft:#eaf3ec;--gold:#e7c879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:28px auto;padding:0 16px 48px}.hero{padding:28px;border-radius:24px;background:linear-gradient(135deg,#e4f0e5,#f8f0df);margin-bottom:16px}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 6px}h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{padding:13px;border-radius:14px;background:#f3f6f0}.stat strong{display:block;font-size:26px;color:var(--green)}
+.xp{font-size:34px;font-weight:800;color:var(--green)}.bar{height:10px;background:#e8eee8;border-radius:20px;overflow:hidden;margin:12px 0}.bar span{display:block;height:100%;background:var(--green);width:0}
+.task{display:flex;gap:12px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task input{width:19px;height:19px;accent-color:var(--green)}.task label{flex:1}.task.done label{text-decoration:line-through;color:var(--muted)}.points{font-size:13px;font-weight:700;color:var(--green);white-space:nowrap}
+input,select,button{font:inherit;border-radius:10px;padding:10px 12px;border:1px solid #d5ded5;background:white;color:var(--ink)}input[type=text]{flex:1;min-width:170px}button{background:var(--green);color:white;border:0;font-weight:650;cursor:pointer}button.secondary{background:#edf2ed;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.weekday{text-align:center;color:var(--muted);font-size:12px;padding:4px 0}.day{min-height:62px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:6px;text-align:left;color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:3px}.day.empty{background:transparent;border-color:transparent}.day.today{outline:2px solid var(--green)}.day.selected{background:var(--soft);border-color:var(--green)}.day.has-data{background:#edf5ed}.day .num{font-weight:700}.day .score{font-size:11px;color:var(--green);font-weight:700}.day .dot{font-size:10px;color:var(--muted)}
+.reward{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.reward:last-child{border:0}.notice{background:var(--soft);border-radius:12px;padding:12px;font-size:14px}
+.footer{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+@media(max-width:520px){.day{min-height:52px;padding:4px}.day .score{font-size:10px}.panel{padding:14px}}
+</style></head>
+<body><main>
+<section class="hero"><div class="muted">🌱 O teu jogo de vida real</div><h1>Um Dia de Cada Vez</h1><div>Pequenos passos também contam. O teu progresso merece ser visto.</div></section>
+
+<section class="panel">
+ <div class="stats">
+  <div class="stat"><span class="small muted">PONTOS DE HOJE</span><strong id="xp">0 XP</strong><span class="small muted" id="count">0 tarefas concluídas</span></div>
+  <div class="stat"><span class="small muted">NÍVEL ATUAL</span><strong id="level" style="font-size:21px">Semente</strong><span class="small muted" id="next">A começar</span></div>
+  <div class="stat"><span class="small muted">TOTAL HISTÓRICO</span><strong id="allxp">0 XP</strong><span class="small muted">pontos ganhos em todos os dias</span></div>
+ </div>
+ <div class="bar"><span id="progress"></span></div><div class="small muted" id="date"></div>
+</section>
+
+<section class="panel"><div class="calendar-head"><div><h2>📅 O meu calendário</h2><div class="small muted">Os dias com pontos aparecem assinalados. Escolhe um dia para rever.</div></div><div class="row"><button class="secondary" id="prev" aria-label="Mês anterior">‹</button><button class="secondary" id="nextMonth" aria-label="Mês seguinte">›</button></div></div>
+ <div class="calendar-head"><strong id="monthLabel"></strong><button class="secondary small" id="goToday">Hoje</button></div>
+ <div class="calendar" id="calendar"></div>
+ <div id="dayDetail" class="notice" style="margin-top:12px">Seleciona um dia para veres o resumo.</div>
+</section>
+
+<div id="tasks"></div>
+<section class="panel"><h2>✨ Adicionar uma tarefa</h2><div class="row"><input id="newTask" type="text" placeholder="Ex.: Regar as plantas"><select id="newPoints"><option value="5">5 XP</option><option value="10" selected>10 XP</option><option value="15">15 XP</option><option value="20">20 XP</option><option value="30">30 XP</option><option value="50">50 XP</option></select><button id="add">Adicionar</button></div></section>
+<section class="panel"><h2>🎁 Loja de recompensas</h2><p class="muted small">Usa os pontos para celebrar pequenas conquistas. Descanso e autocuidado não precisam de ser merecidos.</p><div id="rewards"></div></section>
+<section class="panel"><h2>🌼 Guardar o teu percurso</h2><div class="notice">O jogo guarda automaticamente o histórico neste navegador e neste computador. Evita limpar os dados do navegador. Usa “Exportar cópia de segurança” de vez em quando para guardares uma cópia dos teus dados.</div><div class="row" style="margin-top:14px"><button class="secondary" id="export">Exportar cópia de segurança</button><label class="secondary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">Importar cópia <input id="import" type="file" accept="application/json" style="display:none"></label><button class="secondary" id="resetDay">Desmarcar tarefas de hoje</button></div></section>
+<div class="footer">Sem pontos negativos, sem castigos e sem dias perdidos. ❤️</div>
+</main>
+<script>
+const KEY="umDiaDeCadaVezCalendarV2";
+const base=[
+["Cuidados pessoais",[["Levantar da cama",5],["Abrir a janela",5],["Lavar os dentes",5],["Tomar banho",15],["Vestir roupa limpa",10],["Pentear o cabelo",5],["Fazer skincare",10]]],
+["Alimentação e casa",[["Beber água",5],["Preparar uma refeição",15],["Arrumar a cama",5],["Lavar a loiça",10],["Colocar roupa a lavar",10],["Tirar o lixo",5]]],
+["Trabalho e responsabilidades",[["Abrir o computador de trabalho",5],["Responder a um email",5],["Organizar a caixa de entrada",10],["Atualizar o site de trabalho",30],["Concluir uma tarefa profissional",20],["Trabalhar 30 minutos focados",15]]],
+["Bem-estar",[["Sair de casa",15],["Caminhar 10 minutos",15],["Apanhar um pouco de sol",10],["Ouvir música de que gosto",5],["Falar com alguém querido",15],["Fazer uma pausa sem culpa",10]]],
+["Pequenas vitórias",[["Fazer algo mesmo sem vontade",15],["Pedir ajuda",20],["Respeitar os meus limites",20],["Descansar quando preciso",15],["Ter um dia difícil e continuar a tentar",25]]]
+];
+const prizes=[["Ver um episódio de uma série",30],["Tomar um café especial",40],["Comprar uma sobremesa",50],["Noite de cinema em casa",60],["Um banho especial",70],["Comprar um livro",150],["Uma coisinha bonita",200],["Fazer um passeio especial",250],["Spa ou massagem",500]];
+const iso=d=>{let x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const today=iso(new Date());
+const makeTasks=()=>base.flatMap(([cat,items])=>items.map(([name,xp])=>({cat,name,xp,done:false})));
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){state=null}
+if(!state||!state.days)state={days:{},custom:[],spent:{}};
+if(!state.days[today])state.days[today]={tasks:makeTasks()};
+let selected=today,shown=new Date();shown.setDate(1);
+function dayData(key){if(!state.days[key])state.days[key]={tasks:[...makeTasks(),...state.custom.map(t=>({...t,done:false}))]};return state.days[key]}
+function earned(key){return (state.days[key]?.tasks||[]).filter(t=>t.done).reduce((s,t)=>s+t.xp,0)}
+function spent(key){return state.spent[key]||0}
+function score(key){return earned(key)-spent(key)}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function niceDate(key){let [y,m,d]=key.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("pt-PT",{day:"numeric",month:"long",year:"numeric"})}
+function renderCalendar(){
+ const root=document.getElementById("calendar");root.innerHTML="";
+ ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].forEach(x=>{let e=document.createElement("div");e.className="weekday";e.textContent=x;root.append(e)});
+ const year=shown.getFullYear(),month=shown.getMonth(),first=(new Date(year,month,1).getDay()+6)%7,days=new Date(year,month+1,0).getDate();
+ document.getElementById("monthLabel").textContent=shown.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});
+ for(let i=0;i<first;i++){let e=document.createElement("div");e.className="day empty";root.append(e)}
+ for(let d=1;d<=days;d++){let key=iso(new Date(year,month,d)),has=!!state.days[key]&&earned(key)>0,e=document.createElement("button");e.className="day"+(key===today?" today":"")+(key===selected?" selected":"")+(has?" has-data":"");let n=document.createElement("span");n.className="num";n.textContent=d;e.append(n);let s=document.createElement("span");s.className="score";s.textContent=has?earned(key)+" XP":"";e.append(s);e.addEventListener("click",()=>{selected=key;renderCalendar();renderDetail()});root.append(e)}
+ renderDetail();
+}
+function renderDetail(){let box=document.getElementById("dayDetail");let day=state.days[selected];if(!day){box.textContent=niceDate(selected)+" — ainda não há registos neste dia.";return}let done=day.tasks.filter(t=>t.done);box.innerHTML="";let strong=document.createElement("strong");strong.textContent=niceDate(selected)+" · "+earned(selected)+" XP ganhos";box.append(strong);let p=document.createElement("div");p.className="small";p.textContent=done.length+" tarefa(s) concluída(s)"+(spent(selected)?" · "+spent(selected)+" XP usados em recompensas":"");box.append(p);if(done.length){let ul=document.createElement("ul");ul.style.margin="8px 0 0";done.forEach(t=>{let li=document.createElement("li");li.textContent=t.name+" (+"+t.xp+" XP)";ul.append(li)});box.append(ul)}}
+function render(){
+ let day=dayData(today),earnedToday=earned(today),total=Object.keys(state.days).reduce((s,k)=>s+earned(k),0);
+ document.getElementById("date").textContent=niceDate(today);
+ document.getElementById("xp").textContent=score(today)+" XP";
+ document.getElementById("count").textContent=day.tasks.filter(t=>t.done).length+" tarefas concluídas · "+earnedToday+" XP ganhos";
+ document.getElementById("allxp").textContent=total+" XP";
+ const levels=[[0,"Semente"],[200,"Broto"],[500,"Florescer"],[1000,"Crescimento"],[2000,"Jardim Vivo"]];let li=0;levels.forEach((l,i)=>{if(total>=l[0])li=i});let next=levels[li+1];
+ document.getElementById("level").textContent=levels[li][1];document.getElementById("next").textContent=next?(next[0]-total)+" XP para "+next[1]:"Chegaste ao Jardim Vivo!";
+ document.getElementById("progress").style.width=(next?Math.min(100,(total-levels[li][0])/(next[0]-levels[li][0])*100):100)+"%";
+ const root=document.getElementById("tasks");root.innerHTML="";let cats=[...new Set(day.tasks.map(t=>t.cat))];
+ cats.forEach(cat=>{let sec=document.createElement("section");sec.className="panel";let h=document.createElement("h2");h.textContent=cat;sec.append(h);day.tasks.forEach(t=>{if(t.cat!==cat)return;let div=document.createElement("div");div.className="task"+(t.done?" done":"");let cb=document.createElement("input");cb.type="checkbox";cb.checked=t.done;cb.addEventListener("change",()=>{t.done=cb.checked;save()});let label=document.createElement("label");label.textContent=t.name;let pts=document.createElement("span");pts.className="points";pts.textContent="+"+t.xp+" XP";div.append(cb,label,pts);sec.append(div)});root.append(sec)});
+ const rr=document.getElementById("rewards");rr.innerHTML="";prizes.forEach(([name,cost])=>{let div=document.createElement("div");div.className="reward";let label=document.createElement("span");label.textContent=name+" · "+cost+" XP";let b=document.createElement("button");b.textContent="Resgatar";b.disabled=score(today)<cost;b.addEventListener("click",()=>{if(score(today)>=cost&&confirm("Resgatar "+name+" por "+cost+" XP?")){state.spent[today]=(state.spent[today]||0)+cost;save();alert("Recompensa resgatada. Aproveita! ❤️")}});div.append(label,b);rr.append(div)});
+ renderCalendar();
+}
+document.getElementById("add").onclick=()=>{let input=document.getElementById("newTask"),name=input.value.trim();if(!name)return;let task={cat:"As minhas tarefas",name,xp:+document.getElementById("newPoints").value,done:false};state.custom.push(task);Object.keys(state.days).forEach(k=>state.days[k].tasks.push({...task,done:false}));input.value="";save()};
+document.getElementById("prev").onclick=()=>{shown.setMonth(shown.getMonth()-1);renderCalendar()};
+document.getElementById("nextMonth").onclick=()=>{shown.setMonth(shown.getMonth()+1);renderCalendar()};
+document.getElementById("goToday").onclick=()=>{shown=new Date();shown.setDate(1);selected=today;renderCalendar()};
+document.getElementById("resetDay").onclick=()=>{if(confirm("Desmarcar as tarefas de hoje? O histórico dos outros dias fica guardado.")){dayData(today).tasks.forEach(t=>t.done=false);state.spent[today]=0;save()}};
+document.getElementById("export").onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup-um-dia-de-cada-vez.json";a.click();URL.revokeObjectURL(a.href)};
+document.getElementById("import").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());if(!obj.days)throw Error();state=obj;dayData(today);save();alert("Cópia de segurança importada!")}catch(err){alert("Não foi possível importar este ficheiro.")}e.target.value=""};
+render();
+</script></body></html>
